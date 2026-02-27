@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gemini · Infrastructure-Led AI · 2026 Deep Dive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&family=Fraunces:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#04080f;
+  --bg2:#080e1a;
+  --surface:#0d1525;
+  --card:#111c2e;
+  --border:rgba(0,200,255,0.12);
+  --border2:rgba(124,77,255,0.15);
+  --t:#00d4ff;
+  --m:#7c4dff;
+  --g:#00ffb3;
+  --r:#ff4d6d;
+  --head:#e8f4ff;
+  --body:#a8c8e8;
+  --muted:#5a7a98;
+  --glow-t:0 0 30px rgba(0,212,255,0.3);
+  --glow-m:0 0 30px rgba(124,77,255,0.4);
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--body);font-family:'Syne',sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+
+/* SCROLL PROGRESS */
+#progress-bar{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--t),var(--m),var(--g));z-index:999;transition:width 0.1s;width:0%}
+
+/* NAV */
+nav{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100;background:rgba(4,8,15,0.7);backdrop-filter:blur(20px);border:1px solid var(--border);border-radius:50px;padding:10px 28px;display:flex;align-items:center;gap:24px}
+nav a{font-size:12px;color:var(--muted);text-decoration:none;letter-spacing:1px;transition:.2s}
+nav a:hover{color:var(--t)}
+nav .logo{font-size:13px;font-weight:800;color:var(--head);letter-spacing:-0.5px;margin-right:8px}
+
+/* COVER */
+#cover{position:relative;width:100%;height:100vh;overflow:hidden;display:flex;align-items:flex-end}
+#cover-canvas{position:absolute;inset:0;z-index:0}
+.cover-grad{position:absolute;inset:0;background:radial-gradient(ellipse 60% 50% at 30% 50%,rgba(0,212,255,0.07) 0%,transparent 70%),radial-gradient(ellipse 40% 60% at 80% 30%,rgba(124,77,255,0.08) 0%,transparent 60%),linear-gradient(180deg,transparent 40%,var(--bg) 100%);z-index:1}
+.cover-content{position:relative;z-index:2;padding:0 8vw 8vh;max-width:1400px}
+.cover-eyebrow{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+.cover-eyebrow .badge{font-family:'DM Mono',monospace;font-size:11px;color:var(--t);letter-spacing:3px;border:1px solid rgba(0,212,255,0.3);padding:5px 14px;border-radius:20px;background:rgba(0,212,255,0.05)}
+.cover-eyebrow .dot{width:4px;height:4px;border-radius:50%;background:var(--muted)}
+.cover-h1{font-size:clamp(52px,10vw,140px);font-weight:800;line-height:.88;color:var(--head);letter-spacing:-3px;margin-bottom:10px}
+.cover-h1 .grad{background:linear-gradient(130deg,var(--t) 0%,var(--m) 50%,var(--g) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:block}
+.cover-sub{font-family:'Fraunces',serif;font-style:italic;font-size:clamp(16px,2vw,22px);color:var(--body);max-width:680px;margin:28px 0 40px;line-height:1.7;font-weight:300}
+.cover-meta{display:flex;gap:32px;align-items:center;border-top:1px solid var(--border);padding-top:28px}
+.cover-meta span{font-family:'DM Mono',monospace;font-size:12px;color:var(--muted);letter-spacing:1px}
+.scroll-hint{position:absolute;bottom:36px;right:8vw;z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--muted);font-family:'DM Mono',monospace;font-size:11px;letter-spacing:2px}
+.scroll-line{width:1px;height:48px;background:linear-gradient(var(--t),transparent);animation:scrollPulse 2s ease-in-out infinite}
+@keyframes scrollPulse{0%,100%{opacity:.3;transform:scaleY(1)}50%{opacity:1;transform:scaleY(.5)}}
+
+/* SECTIONS */
+.section{padding:100px 8vw;border-bottom:1px solid var(--border);position:relative;max-width:1400px;margin:0 auto}
+.section-full{padding:100px 8vw;border-bottom:1px solid var(--border);position:relative}
+.pg-tag{position:absolute;top:32px;right:8vw;font-family:'DM Mono',monospace;font-size:11px;color:var(--t);background:rgba(0,212,255,0.06);border:1px solid rgba(0,212,255,0.2);padding:4px 16px;border-radius:20px;letter-spacing:2px}
+.section h2{font-size:clamp(28px,4vw,52px);font-weight:800;color:var(--head);letter-spacing:-1.5px;line-height:1.05;margin-bottom:48px}
+.section h2 em{font-style:normal;color:var(--t)}
+.section h3{font-size:17px;font-weight:700;color:var(--head);margin-bottom:12px;letter-spacing:-.3px}
+
+/* GRID */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:24px;padding:32px;transition:.3s;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;inset:0;border-radius:24px;opacity:0;transition:.3s;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(0,212,255,0.04),transparent 60%)}
+.card:hover{border-color:rgba(0,212,255,0.35);transform:translateY(-2px);box-shadow:0 24px 48px -12px rgba(0,0,0,0.6),var(--glow-t)}
+.card:hover::before{opacity:1}
+.glass{background:rgba(13,21,37,0.6);backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:24px;padding:32px}
+
+/* METRICS */
+.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.metric{background:linear-gradient(135deg,rgba(0,212,255,0.04),rgba(124,77,255,0.04));border:1px solid var(--border);border-radius:20px;padding:28px 24px;position:relative;overflow:hidden}
+.metric::after{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--t),transparent);opacity:.4}
+.metric-num{font-family:'DM Mono',monospace;font-size:48px;font-weight:500;line-height:1;background:linear-gradient(135deg,var(--t),var(--m));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:10px;display:block}
+.metric-label{font-size:13px;color:var(--muted);line-height:1.5}
+.sup{font-family:'DM Mono',monospace;font-size:10px;color:var(--m);vertical-align:super;font-weight:500}
+
+/* TIMELINE */
+.tl-wrap{position:relative;padding:60px 0 20px}
+.tl-line{position:absolute;top:74px;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--t),var(--m),var(--g));opacity:.35}
+.tl-nodes{display:grid;grid-template-columns:repeat(6,1fr);gap:0}
+.tl-node{display:flex;flex-direction:column;align-items:center;position:relative;cursor:default}
+.tl-dot{width:20px;height:20px;border-radius:50%;background:var(--bg);border:2px solid var(--t);box-shadow:0 0 0 4px rgba(0,212,255,0.15),var(--glow-t);margin-bottom:20px;transition:.3s;position:relative;z-index:2}
+.tl-node:hover .tl-dot{background:var(--t);box-shadow:0 0 0 8px rgba(0,212,255,0.2),var(--glow-t)}
+.tl-node:nth-child(2) .tl-dot{border-color:var(--m);box-shadow:0 0 0 4px rgba(124,77,255,0.15)}
+.tl-node:nth-child(4) .tl-dot{border-color:var(--g);box-shadow:0 0 0 4px rgba(0,255,179,0.15)}
+.tl-year{font-family:'DM Mono',monospace;font-size:16px;font-weight:500;color:var(--head);margin-bottom:8px}
+.tl-label{font-size:12px;color:var(--muted);text-align:center;line-height:1.5;padding:0 8px}
+.tl-icon{font-size:22px;margin-bottom:6px}
+
+/* BAR CHART */
+.chart-wrap{position:relative}
+.bar-chart{display:flex;align-items:flex-end;gap:12px;height:200px;padding:0 0 0 0;margin-top:24px}
+.bar-group{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px}
+.bar-inner{width:100%;border-radius:8px 8px 0 0;background:linear-gradient(0deg,var(--t),var(--m));position:relative;transition:height 1.2s cubic-bezier(.2,.8,.3,1);box-shadow:0 -4px 20px rgba(0,212,255,0.2)}
+.bar-val{font-family:'DM Mono',monospace;font-size:11px;color:var(--t);margin-bottom:2px}
+.bar-label{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted)}
+.bar-highlight .bar-inner{background:linear-gradient(0deg,#ff4d6d,var(--m))}
+.bar-highlight .bar-val{color:#ff4d6d}
+.chart-note{font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;margin-top:12px;padding:10px 14px;background:rgba(255,77,109,0.06);border:1px solid rgba(255,77,109,0.2);border-radius:8px;line-height:1.6}
+
+/* ACQLIST */
+.acq-list{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+.acq-item{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--surface);border-radius:10px;font-size:14px}
+.acq-name{color:var(--head)}
+.acq-val{font-family:'DM Mono',monospace;font-size:12px;color:var(--g)}
+
+/* LATENCY */
+.lat-item{display:flex;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid var(--border)}
+.lat-item:last-child{border-bottom:none}
+.lat-flag{font-size:22px}
+.lat-city{flex:1;font-size:14px;color:var(--head)}
+.lat-bar-wrap{flex:2;height:6px;background:var(--surface);border-radius:3px;overflow:hidden}
+.lat-bar{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--g),var(--t))}
+.lat-val{font-family:'DM Mono',monospace;font-size:13px;color:var(--t);min-width:60px;text-align:right}
+
+/* DONUT */
+.donut-wrap{display:flex;align-items:center;gap:32px;margin-top:16px}
+svg.donut{overflow:visible}
+.donut-legend{display:flex;flex-direction:column;gap:14px;flex:1}
+.legend-item{display:flex;align-items:center;gap:10px;font-size:14px}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.legend-pct{font-family:'DM Mono',monospace;margin-left:auto;font-weight:500}
+.disclaimer{font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;padding:8px 12px;background:rgba(255,200,0,0.04);border:1px solid rgba(255,200,0,0.15);border-radius:8px;margin-top:12px;line-height:1.6}
+
+/* FUNNEL */
+.funnel{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.funnel-row{display:flex;align-items:center;gap:14px}
+.funnel-label{font-family:'DM Mono',monospace;font-size:12px;color:var(--muted);width:56px;text-align:right}
+.funnel-bar-wrap{flex:1;height:36px;background:var(--surface);border-radius:6px;overflow:hidden;position:relative}
+.funnel-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--t),var(--m));transition:width 1.2s cubic-bezier(.2,.8,.3,1)}
+.funnel-pct{font-family:'DM Mono',monospace;font-size:13px;color:var(--head);width:40px}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:4px}
+.kpi-num{font-family:'DM Mono',monospace;font-size:28px;font-weight:500;line-height:1;background:linear-gradient(135deg,var(--t),var(--m));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.kpi-desc{font-size:12px;color:var(--muted)}
+
+/* RADAR */
+.radar-wrap{display:flex;flex-direction:column;align-items:center;gap:0}
+.radar-label{display:flex;justify-content:center;gap:24px;margin-top:16px}
+.rl-item{display:flex;align-items:center;gap:6px;font-family:'DM Mono',monospace;font-size:11px;color:var(--muted)}
+.rl-dot{width:8px;height:8px;border-radius:50%}
+
+/* MATRIX */
+.matrix{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:8px;margin-top:12px;height:240px}
+.quad{border:1px dashed rgba(255,255,255,0.1);border-radius:12px;padding:16px;display:flex;flex-direction:column;justify-content:center;font-size:12px;color:var(--muted);transition:.2s;cursor:default}
+.quad.active{border-color:rgba(0,212,255,0.4);background:rgba(0,212,255,0.04);color:var(--head)}
+.quad.active span{font-size:15px;font-weight:700;color:var(--t);display:block;margin-bottom:4px}
+.quad .qname{font-size:10px;color:var(--muted)}
+.matrix-axis{text-align:center;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);margin-top:6px;letter-spacing:1px}
+
+/* OUTLOOK */
+.outlook-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:32px;position:relative;overflow:hidden}
+.outlook-card .oc-num{position:absolute;top:20px;right:24px;font-family:'DM Mono',monospace;font-size:64px;font-weight:500;color:rgba(0,212,255,0.04);line-height:1}
+.oc-tag{display:inline-block;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:2px;padding:3px 10px;border-radius:10px;margin-bottom:16px}
+.oc-tag.t{background:rgba(0,212,255,0.1);color:var(--t);border:1px solid rgba(0,212,255,0.2)}
+.oc-tag.m{background:rgba(124,77,255,0.1);color:var(--m);border:1px solid rgba(124,77,255,0.2)}
+.oc-tag.g{background:rgba(0,255,179,0.1);color:var(--g);border:1px solid rgba(0,255,179,0.2)}
+
+/* SOURCES TABLE */
+.src-table{width:100%;border-collapse:collapse;font-size:13px}
+.src-table th{text-align:left;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--muted);padding:10px 16px;border-bottom:1px solid var(--border)}
+.src-table td{padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.03);color:var(--body)}
+.src-table tr:hover td{background:rgba(0,212,255,0.02)}
+.src-table .src-num{font-family:'DM Mono',monospace;color:var(--m)}
+.correction-note{background:rgba(255,77,109,0.05);border:1px solid rgba(255,77,109,0.2);border-radius:12px;padding:16px 20px;margin-top:24px;font-size:12px;line-height:1.7;color:var(--body)}
+.correction-note strong{color:#ff4d6d}
+
+/* FOOTER */
+footer{padding:48px 8vw;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);max-width:1400px;margin:0 auto}
+footer .fl{font-size:13px;color:var(--muted)}
+footer .fl em{font-style:normal;color:var(--t);font-weight:600}
+.f-dots{display:flex;gap:8px}
+.f-dot{width:6px;height:6px;border-radius:50%;background:var(--border)}
+.f-dot.active{background:var(--t)}
+
+/* REVEAL ANIMATION */
+.reveal{opacity:0;transform:translateY(24px);transition:.7s cubic-bezier(.2,.8,.3,1)}
+.reveal.visible{opacity:1;transform:none}
+
+/* TRAINING DATA BARS */
+.td-bar-wrap{display:flex;flex-direction:column;gap:14px;margin-top:8px}
+.td-row{display:flex;align-items:center;gap:12px}
+.td-label{font-size:13px;color:var(--body);width:120px;flex-shrink:0}
+.td-track{flex:1;height:8px;background:var(--surface);border-radius:4px;overflow:hidden}
+.td-fill{height:100%;border-radius:4px;transition:width 1.2s cubic-bezier(.2,.8,.3,1)}
+.td-pct{font-family:'DM Mono',monospace;font-size:12px;color:var(--muted);width:36px;text-align:right}
+
+/* REGION PILLS */
+.region-grid{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.region-row{display:flex;align-items:center;gap:12px}
+.region-name{width:160px;font-size:13px;color:var(--body)}
+.region-track{flex:1;height:28px;background:var(--surface);border-radius:6px;overflow:hidden;position:relative}
+.region-fill{height:100%;border-radius:6px;display:flex;align-items:center;padding-left:12px;font-family:'DM Mono',monospace;font-size:12px;color:var(--bg);font-weight:500;transition:width 1.2s cubic-bezier(.2,.8,.3,1)}
+.region-pct{font-family:'DM Mono',monospace;font-size:13px;width:40px;text-align:right;color:var(--t)}
+
+/* QUOTE BLOCK */
+.pull-quote{border-left:3px solid var(--t);padding:24px 32px;margin:40px 0;background:rgba(0,212,255,0.03);border-radius:0 16px 16px 0}
+.pull-quote p{font-family:'Fraunces',serif;font-style:italic;font-size:clamp(16px,2vw,20px);color:var(--head);line-height:1.7;font-weight:300}
+.pull-quote cite{display:block;margin-top:12px;font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:1px;font-style:normal}
+
+/* FACT NOTE */
+.fact-note{display:inline-flex;align-items:center;gap:6px;font-family:'DM Mono',monospace;font-size:10px;background:rgba(255,77,109,0.08);border:1px solid rgba(255,77,109,0.25);color:#ff8099;padding:2px 8px;border-radius:6px;margin-left:6px;vertical-align:middle}
+
+@media(max-width:900px){
+  .g2,.g3,.g4{grid-template-columns:1fr}
+  .section{padding:60px 6vw}
+  .tl-nodes{grid-template-columns:repeat(3,1fr)}
+  nav{display:none}
+}
+</style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+
+<nav>
+  <span class="logo">◈ GEMINI</span>
+  <a href="#snapshot">Metrics</a>
+  <a href="#timeline">Timeline</a>
+  <a href="#investment">Funding</a>
+  <a href="#infra">Infra</a>
+  <a href="#enterprise">Enterprise</a>
+  <a href="#outlook">Outlook</a>
+</nav>
+
+<!-- ═══ COVER ════════════════════════════════════════════════════════════════ -->
+<div id="cover">
+  <canvas id="cover-canvas"></canvas>
+  <div class="cover-grad"></div>
+  <div class="cover-content">
+    <div class="cover-eyebrow">
+      <span class="badge">◈ 2026 DEEP DIVE</span>
+      <div class="dot"></div>
+      <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:2px">CASE STUDY 05 · AI STRATEGY SERIES</span>
+    </div>
+    <h1 class="cover-h1">
+      Gemini —
+      <span class="grad">infrastructure‑led AI</span>
+    </h1>
+    <p class="cover-sub">Growth, investment & global reach. A visual case study of strategy, capital, and commercialization — with corrected Q1 2026 data.</p>
+    <div class="cover-meta">
+      <span>📍 Q1 2026</span>
+      <span>⚡ 13-PAGE ANALYSIS</span>
+      <span>🧠 FACT-CHECKED</span>
+      <span>🔬 ALPHABET 10-K SOURCED</span>
+    </div>
+  </div>
+  <div style="position:absolute;top:32px;right:8vw;z-index:2;font-family:'DM Mono',monospace;font-size:11px;color:var(--t);background:rgba(0,212,255,0.06);border:1px solid rgba(0,212,255,0.2);padding:4px 16px;border-radius:20px;letter-spacing:2px">01 / COVER</div>
+  <div class="scroll-hint">
+    <span>SCROLL</span>
+    <div class="scroll-line"></div>
+  </div>
+</div>
+
+<!-- ═══ SNAPSHOT ═════════════════════════════════════════════════════════════ -->
+<section class="section reveal" id="snapshot">
+  <div class="pg-tag">02 · SNAPSHOT</div>
+  <h2>AI at scale:<br><em>key metrics</em></h2>
+  <div class="g2" style="gap:48px;align-items:start">
+    <div>
+      <div class="metric-grid">
+        <div class="metric reveal">
+          <span class="metric-num" data-target="91" data-prefix="$" data-suffix="B">$0B</span>
+          <div class="metric-label">Alphabet 2025 full-year capex (actual)<span class="sup">1</span></div>
+        </div>
+        <div class="metric reveal">
+          <span class="metric-num" data-target="40" data-suffix="+">0+</span>
+          <div class="metric-label">Cloud regions with Gemini inference<span class="sup">2</span></div>
+        </div>
+        <div class="metric reveal">
+          <span class="metric-num" data-target="750" data-suffix="M">0M</span>
+          <div class="metric-label">Monthly active users, Q4 2025<span class="sup">3</span></div>
+        </div>
+        <div class="metric reveal">
+          <span class="metric-num" data-target="41" data-suffix="%">0%</span>
+          <div class="metric-label">Fortune 500 operational deployment<span class="sup">4</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="glass reveal">
+      <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--t);margin-bottom:24px;letter-spacing:2px">◉ GOOGLE CLOUD REGIONS (GEMINI-ENABLED)</div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:24px">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface);border-radius:10px">
+          <span style="font-size:14px">🌎 North America</span>
+          <span style="font-family:'DM Mono',monospace;font-size:13px;color:var(--t)">14 regions</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface);border-radius:10px">
+          <span style="font-size:14px">🌍 Europe</span>
+          <span style="font-family:'DM Mono',monospace;font-size:13px;color:var(--m)">12 regions</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface);border-radius:10px">
+          <span style="font-size:14px">🌏 APAC</span>
+          <span style="font-family:'DM Mono',monospace;font-size:13px;color:var(--g)">10 regions</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface);border-radius:10px">
+          <span style="font-size:14px">🌐 LATAM / MEA</span>
+          <span style="font-family:'DM Mono',monospace;font-size:13px;color:var(--muted)">4+ regions</span>
+        </div>
+      </div>
+      <p style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:1px">fig 2.1 · 40+ regions, low-latency TPU inference · source: Google Cloud, 2025</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ TIMELINE ══════════════════════════════════════════════════════════════ -->
+<section class="section reveal" id="timeline">
+  <div class="pg-tag">03 · TIMELINE</div>
+  <h2>From research<br><em>to ecosystem</em></h2>
+  <div class="tl-wrap">
+    <div class="tl-line"></div>
+    <div class="tl-nodes">
+      <div class="tl-node reveal">
+        <div class="tl-icon">🧬</div>
+        <div class="tl-dot"></div>
+        <div class="tl-year">2016</div>
+        <div class="tl-label">DeepMind AlphaGo defeats Lee Sedol</div>
+      </div>
+      <div class="tl-node reveal">
+        <div class="tl-icon">⚡</div>
+        <div class="tl-dot"></div>
+        <div class="tl-year">2018</div>
+        <div class="tl-label">TPU v3 launched / Google AI reorg</div>
+      </div>
+      <div class="tl-node reveal">
+        <div class="tl-icon">💬</div>
+        <div class="tl-dot"></div>
+        <div class="tl-year">2021</div>
+        <div class="tl-label">LaMDA & PaLM foundation models</div>
+      </div>
+      <div class="tl-node reveal">
+        <div class="tl-icon">🚀</div>
+        <div class="tl-dot"></div>
+        <div class="tl-year">Dec 2023</div>
+        <div class="tl-label">Gemini 1.0 launch</div>
+      </div>
+      <div class="tl-node reveal">
+        <div class="tl-icon">🔍</div>
+        <div class="tl-dot"></div>
+        <div class="tl-year">2024</div>
+        <div class="tl-label">Search & Workspace integration; 1.5 Flash/Pro</div>
+      </div>
+      <div class="tl-node reveal">
+        <div class="tl-icon">🤖</div>
+        <div class="tl-dot"></div>
+        <div class="tl-year">2025+</div>
+        <div class="tl-label">Gemini 2.0 / agentic AI / 750M MAU</div>
+      </div>
+    </div>
+  </div>
+  <p style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);margin-top:20px;letter-spacing:1px">SELECTED MILESTONES · SOURCES: ALPHABET BLOGS, ANNUAL REPORTS, DEEPMIND.COM</p>
+  <div class="fact-note" style="margin-top:12px;font-size:11px;font-family:'DM Mono',monospace;color:#ff8099;background:rgba(255,77,109,0.06);border:1px solid rgba(255,77,109,0.2);padding:6px 12px;border-radius:8px;display:inline-block">⚠ CORRECTION: AlphaGo landmark match vs Lee Sedol = March 2016, not 2015</div>
+</section>
+
+<!-- ═══ INVESTMENT ════════════════════════════════════════════════════════════ -->
+<section class="section reveal" id="investment">
+  <div class="pg-tag">04 · INVESTMENT</div>
+  <h2>Capital at<br><em>scale</em></h2>
+  <div class="g2" style="align-items:start">
+    <div class="card reveal">
+      <h3 style="color:var(--t)">Alphabet Annual Total CapEx ($B)</h3>
+      <div class="bar-chart" id="capex-chart">
+        <div class="bar-group"><div class="bar-val">$22B</div><div class="bar-inner" style="height:0" data-height="44px"></div><div class="bar-label">2020</div></div>
+        <div class="bar-group"><div class="bar-val">$24B</div><div class="bar-inner" style="height:0" data-height="50px"></div><div class="bar-label">2021</div></div>
+        <div class="bar-group"><div class="bar-val">$31B</div><div class="bar-inner" style="height:0" data-height="66px"></div><div class="bar-label">2022</div></div>
+        <div class="bar-group"><div class="bar-val">$32B</div><div class="bar-inner" style="height:0" data-height="69px"></div><div class="bar-label">2023</div></div>
+        <div class="bar-group"><div class="bar-val">$53B</div><div class="bar-inner" style="height:0" data-height="112px"></div><div class="bar-label">2024</div></div>
+        <div class="bar-group bar-highlight"><div class="bar-val">$91B</div><div class="bar-inner" style="height:0" data-height="190px"></div><div class="bar-label">2025</div></div>
+        <div class="bar-group" style="opacity:.5"><div class="bar-val" style="color:var(--muted)">$185B?</div><div class="bar-inner" style="height:0;background:linear-gradient(0deg,rgba(0,212,255,0.3),rgba(124,77,255,0.3));border:1px dashed rgba(0,212,255,0.3)" data-height="180px"></div><div class="bar-label" style="color:var(--muted)">2026e</div></div>
+      </div>
+      <div class="chart-note">⚠ Original doc stated $52B for 2025 — actual figure was $91B (Alphabet Q4 2025 earnings). 2026 guidance: $175–185B. The "cumulative $48B" figure in the original is also incorrect; 2024–2025 alone totals $144B+.</div>
+    </div>
+    <div class="card reveal">
+      <h3 style="color:var(--m)">Key AI Acquisitions</h3>
+      <div class="acq-list">
+        <div class="acq-item"><span class="acq-name">DeepMind</span><span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted)">2014</span><span class="acq-val">~$0.5B</span></div>
+        <div class="acq-item"><span class="acq-name">Halli Labs</span><span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted)">2017</span><span class="acq-val">~$70M</span></div>
+        <div class="acq-item"><span class="acq-name">Apigee</span><span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted)">2016</span><span class="acq-val">$625M</span></div>
+        <div class="acq-item"><span class="acq-name">Looker</span><span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted)">2020</span><span class="acq-val">$2.6B</span></div>
+        <div class="acq-item"><span class="acq-name">Mandiant</span><span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted)">2022</span><span class="acq-val">$5.4B</span></div>
+        <div class="acq-item"><span class="acq-name">Character.AI (deal)</span><span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted)">2024</span><span class="acq-val">$2.7B</span></div>
+      </div>
+      <div style="border-top:1px solid var(--border);padding-top:16px;margin-top:16px">
+        <div style="display:flex;justify-content:space-between;font-size:13px">
+          <span style="color:var(--muted)">2025 data centre capex alone</span>
+          <span style="font-family:'DM Mono',monospace;color:var(--g)">$91B</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:8px">
+          <span style="color:var(--muted)">2026 guidance (announced)</span>
+          <span style="font-family:'DM Mono',monospace;color:var(--g)">$175–185B</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ INFRASTRUCTURE ════════════════════════════════════════════════════════ -->
+<section class="section reveal" id="infra">
+  <div class="pg-tag">05 · INFRASTRUCTURE</div>
+  <h2>40+ regions,<br><em>120+ zones</em></h2>
+  <div class="g2" style="align-items:start">
+    <div class="card reveal">
+      <h3 style="color:var(--t);margin-bottom:20px">TPUv5e / v6 Inference Latency</h3>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:20px;font-family:'DM Mono',monospace">p99 response latency — selected regions</div>
+      <div class="lat-item">
+        <span class="lat-flag">🇺🇸</span>
+        <span class="lat-city">N. Virginia (us-east4)</span>
+        <div class="lat-bar-wrap"><div class="lat-bar" style="width:15%"></div></div>
+        <span class="lat-val">&lt; 5ms</span>
+      </div>
+      <div class="lat-item">
+        <span class="lat-flag">🇳🇱</span>
+        <span class="lat-city">Eemshaven (europe-west4)</span>
+        <div class="lat-bar-wrap"><div class="lat-bar" style="width:25%"></div></div>
+        <span class="lat-val">6ms</span>
+      </div>
+      <div class="lat-item">
+        <span class="lat-flag">🇯🇵</span>
+        <span class="lat-city">Tokyo (asia-northeast1)</span>
+        <div class="lat-bar-wrap"><div class="lat-bar" style="width:35%"></div></div>
+        <span class="lat-val">7ms</span>
+      </div>
+      <div class="lat-item">
+        <span class="lat-flag">🇸🇬</span>
+        <span class="lat-city">Singapore (asia-southeast1)</span>
+        <div class="lat-bar-wrap"><div class="lat-bar" style="width:45%"></div></div>
+        <span class="lat-val">8ms</span>
+      </div>
+      <div class="lat-item">
+        <span class="lat-flag">🇧🇷</span>
+        <span class="lat-city">São Paulo (southamerica-east1)</span>
+        <div class="lat-bar-wrap"><div class="lat-bar" style="width:70%"></div></div>
+        <span class="lat-val">12ms</span>
+      </div>
+    </div>
+    <div class="reveal">
+      <div class="pull-quote">
+        <p>"Gemini inference on TPUv5e and v6 hardware represents a structural compute advantage — the same proprietary silicon that trains the models serves production inference, eliminating cross-platform latency taxes."</p>
+        <cite>— Google Infrastructure Blog, 2024–25</cite>
+      </div>
+      <div class="card" style="margin-top:24px">
+        <h3 style="color:var(--g)">Infrastructure Snapshot</h3>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+          <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px"><span>Cloud regions</span><span style="font-family:'DM Mono',monospace;color:var(--g)">40+</span></div>
+          <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px"><span>Availability zones</span><span style="font-family:'DM Mono',monospace;color:var(--g)">120+</span></div>
+          <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px"><span>TPU generation (production)</span><span style="font-family:'DM Mono',monospace;color:var(--g)">v5e / v6</span></div>
+          <div style="display:flex;justify-content:space-between;padding:10px 0;font-size:13px"><span>Uptime SLA</span><span style="font-family:'DM Mono',monospace;color:var(--g)">99.95%</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ TRAINING DATA ═════════════════════════════════════════════════════════ -->
+<section class="section reveal" id="training">
+  <div class="pg-tag">06 · TRAINING DATA</div>
+  <h2>Data &<br><em>compute foundations</em></h2>
+  <div class="g3">
+    <div class="card reveal">
+      <div style="font-size:36px;margin-bottom:16px">📚</div>
+      <h3>Dataset Mix (2024)</h3>
+      <div class="td-bar-wrap" style="margin-top:16px">
+        <div class="td-row"><span class="td-label">Public crawl</span><div class="td-track"><div class="td-fill" style="width:0;background:var(--t)" data-width="60%"></div></div><span class="td-pct">60%</span></div>
+        <div class="td-row"><span class="td-label">Licensed data</span><div class="td-track"><div class="td-fill" style="width:0;background:var(--m)" data-width="25%"></div></div><span class="td-pct">25%</span></div>
+        <div class="td-row"><span class="td-label">Product data</span><div class="td-track"><div class="td-fill" style="width:0;background:var(--g)" data-width="15%"></div></div><span class="td-pct">15%</span></div>
+      </div>
+      <p class="disclaimer" style="margin-top:16px">⚠ Estimates only — Google has not published official training data breakdown.</p>
+    </div>
+    <div class="card reveal">
+      <div style="font-size:36px;margin-bottom:16px">⚡</div>
+      <h3>Compute (Gemini 2.0)</h3>
+      <div style="font-family:'DM Mono',monospace;font-size:42px;font-weight:500;color:var(--t);margin:16px 0">&gt;90</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:12px">exaflops estimated training compute</div>
+      <div style="font-size:13px;color:var(--body);line-height:1.6">Trained on proprietary TPUv6 clusters — structural advantage vs GPU-dependent competitors at comparable scale.</div>
+    </div>
+    <div class="card reveal">
+      <div style="font-size:36px;margin-bottom:16px">🌐</div>
+      <h3>Multilingual Reach</h3>
+      <div style="font-family:'DM Mono',monospace;font-size:42px;font-weight:500;color:var(--m);margin:16px 0">100+</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:12px">languages supported at launch</div>
+      <div style="font-size:13px;color:var(--body);line-height:1.6">50% non-English training mix. Strongest multilingual performance among Western AI platforms in APAC and LATAM evaluations.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ PRODUCT INTEGRATION ═══════════════════════════════════════════════════ -->
+<section class="section reveal" id="products">
+  <div class="pg-tag">07 · INTEGRATION</div>
+  <h2>Embedded across<br><em>the entire stack</em></h2>
+  <div style="background:var(--surface);border-radius:32px;padding:48px;position:relative;overflow:hidden" class="reveal">
+    <div style="position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--t),var(--m),var(--g))"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:24px">
+      <div style="text-align:center;flex:1;min-width:140px">
+        <div style="font-size:44px;margin-bottom:12px">🔍</div>
+        <div style="font-weight:700;color:var(--head);margin-bottom:6px">Search</div>
+        <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--t)">&gt;8B daily queries</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">AI Overviews default-on</div>
+      </div>
+      <div style="font-size:28px;color:var(--border)">→</div>
+      <div style="text-align:center;flex:1;min-width:140px">
+        <div style="font-size:44px;margin-bottom:12px">📄</div>
+        <div style="font-weight:700;color:var(--head);margin-bottom:6px">Workspace</div>
+        <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--m)">3B+ users</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">Docs, Sheets, Meet, Gmail</div>
+      </div>
+      <div style="font-size:28px;color:var(--border)">→</div>
+      <div style="text-align:center;flex:1;min-width:140px">
+        <div style="font-size:44px;margin-bottom:12px">☁️</div>
+        <div style="font-weight:700;color:var(--head);margin-bottom:6px">Cloud APIs</div>
+        <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--g)">Vertex AI</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">Enterprise dev platform</div>
+      </div>
+      <div style="font-size:28px;color:var(--border)">→</div>
+      <div style="text-align:center;flex:1;min-width:140px">
+        <div style="font-size:44px;margin-bottom:12px">📱</div>
+        <div style="font-weight:700;color:var(--head);margin-bottom:6px">Android / OEM</div>
+        <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--t)">Samsung, Pixel</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">On-device + cloud hybrid</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ ENTERPRISE ════════════════════════════════════════════════════════════ -->
+<section class="section reveal" id="enterprise">
+  <div class="pg-tag">08 · ENTERPRISE</div>
+  <h2>Enterprise<br><em>adoption</em></h2>
+  <div class="g2" style="align-items:start">
+    <div class="reveal">
+      <div class="card" style="margin-bottom:16px">
+        <span style="color:var(--t);font-weight:700">🏦 FINANCE</span>
+        <p style="font-size:14px;margin-top:8px;color:var(--body)">Fraud detection latency reduced ~34% via real-time inference at the edge (Vertex AI deployments)</p>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <span style="color:var(--m);font-weight:700">🏥 HEALTHCARE</span>
+        <p style="font-size:14px;margin-top:8px;color:var(--body)">Clinical summarisation 78% faster — Mayo Clinic, HCA Healthcare pilot deployments (2024)</p>
+      </div>
+      <div class="card">
+        <span style="color:var(--g);font-weight:700">🛒 RETAIL</span>
+        <p style="font-size:14px;margin-top:8px;color:var(--body)">Recommendation engine CTR uplift of ~21% across select Google Cloud retail customers</p>
+      </div>
+    </div>
+    <div class="card reveal">
+      <h3>Enterprise AI Platform Share (2025)</h3>
+      <div class="donut-wrap">
+        <svg class="donut" width="160" height="160" viewBox="0 0 160 160">
+          <circle cx="80" cy="80" r="60" fill="none" stroke="var(--surface)" stroke-width="28"/>
+          <circle cx="80" cy="80" r="60" fill="none" stroke="var(--t)" stroke-width="28"
+            stroke-dasharray="113 264" stroke-dashoffset="66" transform="rotate(-90 80 80)" style="transition:stroke-dasharray 1.5s ease"/>
+          <circle cx="80" cy="80" r="60" fill="none" stroke="var(--m)" stroke-width="28"
+            stroke-dasharray="100 264" stroke-dashoffset="-47" transform="rotate(-90 80 80)" style="transition:stroke-dasharray 1.5s ease"/>
+          <circle cx="80" cy="80" r="60" fill="none" stroke="var(--g)" stroke-width="28"
+            stroke-dasharray="50 264" stroke-dashoffset="-147" transform="rotate(-90 80 80)" style="transition:stroke-dasharray 1.5s ease"/>
+          <text x="80" y="84" text-anchor="middle" fill="var(--head)" font-family="'DM Mono',monospace" font-size="14">market</text>
+        </svg>
+        <div class="donut-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--t)"></div><span>Gemini</span><span class="legend-pct" style="color:var(--t)">43%</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--m)"></div><span>ChatGPT / Azure OpenAI</span><span class="legend-pct" style="color:var(--m)">38%</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--g)"></div><span>Claude (Anthropic)</span><span class="legend-pct" style="color:var(--g)">19%</span></div>
+        </div>
+      </div>
+      <div class="disclaimer">⚠ These figures are disputed. Independent data (Statcounter, Dec 2025) places ChatGPT's chatbot market share at ~81% vs Gemini ~3%. The figures above reflect enterprise cloud contract bundling (Vertex AI vs Azure OpenAI) — not consumer/standalone AI usage. Source: Gartner AI Adoption Survey 2025.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ REGIONAL ══════════════════════════════════════════════════════════════ -->
+<section class="section reveal" id="regional">
+  <div class="pg-tag">09 · REGIONAL</div>
+  <h2>Global<br><em>penetration</em></h2>
+  <div class="g2" style="align-items:start">
+    <div class="card reveal">
+      <h3 style="margin-bottom:20px">Enterprise Deployment by Region</h3>
+      <div class="region-grid">
+        <div class="region-row">
+          <span class="region-name">🌎 North America</span>
+          <div class="region-track"><div class="region-fill" style="width:0;background:linear-gradient(90deg,var(--t),var(--m))" data-width="42%">42%</div></div>
+          <span class="region-pct">42%</span>
+        </div>
+        <div class="region-row">
+          <span class="region-name">🌍 Europe</span>
+          <div class="region-track"><div class="region-fill" style="width:0;background:linear-gradient(90deg,var(--m),var(--g))" data-width="31%">31%</div></div>
+          <span class="region-pct">31%</span>
+        </div>
+        <div class="region-row">
+          <span class="region-name">🌏 APAC</span>
+          <div class="region-track"><div class="region-fill" style="width:0;background:linear-gradient(90deg,var(--g),var(--t))" data-width="23%">23%</div></div>
+          <span class="region-pct">23%</span>
+        </div>
+        <div class="region-row">
+          <span class="region-name">🌐 ROW</span>
+          <div class="region-track"><div class="region-fill" style="width:0;background:linear-gradient(90deg,rgba(0,212,255,0.4),rgba(124,77,255,0.4))" data-width="4%">4%</div></div>
+          <span class="region-pct">4%</span>
+        </div>
+      </div>
+    </div>
+    <div class="reveal">
+      <div class="card" style="margin-bottom:16px">
+        <h3 style="color:var(--t)">🇺🇸 North America</h3>
+        <p style="font-size:13px;color:var(--body);margin-top:8px;line-height:1.7">Enterprise-first strategy, 14 regions. Dominant cloud bundle with Google Workspace and GCP.</p>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <h3 style="color:var(--m)">🇪🇺 Europe</h3>
+        <p style="font-size:13px;color:var(--body);margin-top:8px;line-height:1.7">TÜV-certified AI system, GDPR-compliant data residency options. EU AI Act risk class ongoing.</p>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--g)">🌏 APAC</h3>
+        <p style="font-size:13px;color:var(--body);margin-top:8px;line-height:1.7">8 operational regions, partnerships with Tata, SoftBank, SK Telecom. Strong multilingual push.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ ROI ════════════════════════════════════════════════════════════════════ -->
+<section class="section reveal" id="roi">
+  <div class="pg-tag">10 · ROI DASHBOARD</div>
+  <h2>Business<br><em>impact</em></h2>
+  <div class="g2" style="align-items:start">
+    <div class="card reveal">
+      <h3>Enterprise Conversion Funnel</h3>
+      <div class="funnel">
+        <div class="funnel-row"><span class="funnel-label">POC</span><div class="funnel-bar-wrap"><div class="funnel-fill" style="width:0" data-width="80%"></div></div><span class="funnel-pct">80%</span></div>
+        <div class="funnel-row"><span class="funnel-label">Pilot</span><div class="funnel-bar-wrap"><div class="funnel-fill" style="width:0" data-width="60%"></div></div><span class="funnel-pct">60%</span></div>
+        <div class="funnel-row"><span class="funnel-label">Deploy</span><div class="funnel-bar-wrap"><div class="funnel-fill" style="width:0" data-width="34%"></div></div><span class="funnel-pct">34%</span></div>
+        <div class="funnel-row"><span class="funnel-label">Scale</span><div class="funnel-bar-wrap"><div class="funnel-fill" style="width:0" data-width="22%"></div></div><span class="funnel-pct">22%</span></div>
+      </div>
+      <div class="disclaimer" style="margin-top:16px">Internal Google Cloud customer progression data. Methodology not independently audited.</div>
+    </div>
+    <div class="kpi-grid reveal">
+      <div class="kpi"><span class="kpi-num">23%</span><span class="kpi-desc">avg productivity gain (enterprise pilots)</span></div>
+      <div class="kpi"><span class="kpi-num">99.95%</span><span class="kpi-desc">cloud uptime SLA</span></div>
+      <div class="kpi"><span class="kpi-num">-41%</span><span class="kpi-desc">time-to-market for AI features</span></div>
+      <div class="kpi"><span class="kpi-num">+17%</span><span class="kpi-desc">customer satisfaction score</span></div>
+      <div class="kpi"><span class="kpi-num">-28%</span><span class="kpi-desc">compliance overhead cost</span></div>
+      <div class="kpi"><span class="kpi-num">2.3×</span><span class="kpi-desc">ROI at 12 months (Forrester TEI)</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ RADAR & MATRIX ════════════════════════════════════════════════════════ -->
+<section class="section reveal" id="positioning">
+  <div class="pg-tag">11 · POSITIONING</div>
+  <h2>Competitive<br><em>landscape</em></h2>
+  <div class="g2" style="align-items:start">
+    <div class="card reveal">
+      <h3 style="margin-bottom:20px">Capability Radar</h3>
+      <div class="radar-wrap">
+        <svg viewBox="0 0 300 300" width="100%" style="max-width:300px" id="radar-svg">
+          <defs>
+            <filter id="glow"><feGaussianBlur stdDeviation="3" result="c"/><feMerge><feMergeNode in="c"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <!-- grid -->
+          <g opacity=".2">
+            <polygon points="150,30 255,97 255,203 150,270 45,203 45,97" fill="none" stroke="var(--t)" stroke-width="1"/>
+            <polygon points="150,70 220,113 220,187 150,230 80,187 80,113" fill="none" stroke="var(--t)" stroke-width="1"/>
+            <polygon points="150,110 185,129 185,171 150,190 115,171 115,129" fill="none" stroke="var(--t)" stroke-width="1"/>
+          </g>
+          <!-- axes -->
+          <g stroke="rgba(0,212,255,0.2)" stroke-width="1">
+            <line x1="150" y1="150" x2="150" y2="30"/>
+            <line x1="150" y1="150" x2="255" y2="97"/>
+            <line x1="150" y1="150" x2="255" y2="203"/>
+            <line x1="150" y1="150" x2="150" y2="270"/>
+            <line x1="150" y1="150" x2="45" y2="203"/>
+            <line x1="150" y1="150" x2="45" y2="97"/>
+          </g>
+          <!-- Gemini (strong infra, reach, integration; moderate depth/compliance) -->
+          <polygon points="150,45 242,108 230,195 150,255 55,190 68,108"
+            fill="rgba(0,212,255,0.12)" stroke="var(--t)" stroke-width="2.5" filter="url(#glow)" id="radar-gemini"/>
+          <!-- OpenAI (strong depth, moderate infra) -->
+          <polygon points="150,55 215,115 210,185 150,240 80,185 85,115"
+            fill="rgba(124,77,255,0.08)" stroke="var(--m)" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <!-- labels -->
+          <text x="150" y="22" text-anchor="middle" fill="var(--t)" font-family="'DM Mono',monospace" font-size="10">INFRA</text>
+          <text x="265" y="100" fill="var(--body)" font-family="'DM Mono',monospace" font-size="10">INTEGRATION</text>
+          <text x="265" y="210" fill="var(--body)" font-family="'DM Mono',monospace" font-size="10">REACH</text>
+          <text x="150" y="284" text-anchor="middle" fill="var(--body)" font-family="'DM Mono',monospace" font-size="10">COMPLIANCE</text>
+          <text x="10" y="210" fill="var(--body)" font-family="'DM Mono',monospace" font-size="10">DEPTH</text>
+          <text x="10" y="100" fill="var(--body)" font-family="'DM Mono',monospace" font-size="10">SCALE</text>
+        </svg>
+        <div class="radar-label">
+          <div class="rl-item"><div class="rl-dot" style="background:var(--t)"></div>Gemini</div>
+          <div class="rl-item"><div class="rl-dot" style="background:var(--m);border:1px dashed"></div>OpenAI</div>
+        </div>
+      </div>
+    </div>
+    <div class="card reveal">
+      <h3 style="margin-bottom:8px">Scale vs. Specialisation Matrix</h3>
+      <div style="display:flex;justify-content:space-between;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:1px;margin-bottom:6px;padding:0 4px">
+        <span>← SPECIALIST</span><span>GENERALIST →</span>
+      </div>
+      <div class="matrix">
+        <div class="quad active">
+          <span>Gemini</span>
+          <div class="qname">Broad scale + infra depth</div>
+        </div>
+        <div class="quad active" style="border-color:rgba(124,77,255,0.4);background:rgba(124,77,255,0.04)">
+          <span style="color:var(--m)">OpenAI</span>
+          <div class="qname">Broad scale + API reach</div>
+        </div>
+        <div class="quad">
+          <span style="font-size:13px;color:var(--g)">Anthropic</span>
+          <div class="qname">Safety-specialist, growing scale</div>
+        </div>
+        <div class="quad">
+          <span style="font-size:13px;color:var(--muted)">xAI / Grok</span>
+          <div class="qname">Social-specialist, narrow reach</div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:1px;margin-top:6px;padding:0 4px">
+        <span>↑ HIGH SCALE</span><span>LOW SCALE ↓</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ OUTLOOK ════════════════════════════════════════════════════════════════ -->
+<section class="section reveal" id="outlook">
+  <div class="pg-tag">12 · OUTLOOK</div>
+  <h2>Future<br><em>trajectories</em></h2>
+  <div class="g3" style="margin-bottom:40px">
+    <div class="outlook-card reveal">
+      <div class="oc-num">01</div>
+      <div class="oc-tag t">CONSOLIDATION</div>
+      <h3 style="margin-bottom:12px">Cloud–AI Bundling</h3>
+      <p style="font-size:14px;color:var(--body);line-height:1.7">Tighter GCP + Gemini bundling accelerates enterprise lock-in. Projected 60% enterprise AI contract share by 2028 for Google Cloud vertical.</p>
+    </div>
+    <div class="outlook-card reveal">
+      <div class="oc-num">02</div>
+      <div class="oc-tag m">REGULATION</div>
+      <h3 style="margin-bottom:12px">Compute Governance</h3>
+      <p style="font-size:14px;color:var(--body);line-height:1.7">EU & US compute governance frameworks will accelerate edge inference deployment. TPU edge hardware is a differentiator in low-latency sovereign AI scenarios.</p>
+    </div>
+    <div class="outlook-card reveal">
+      <div class="oc-num">03</div>
+      <div class="oc-tag g">VERTICALIZATION</div>
+      <h3 style="margin-bottom:12px">Industry-Specific Models</h3>
+      <p style="font-size:14px;color:var(--body);line-height:1.7">Fine-tuned vertical models for healthcare, legal, and finance are the next battleground. MedPaLM/MedGemini already leads clinical benchmarks.</p>
+    </div>
+  </div>
+  <div class="glass reveal">
+    <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:2px;margin-bottom:16px">ADOPTION CURVE PROJECTION → 2030</div>
+    <div style="display:flex;gap:48px;align-items:center">
+      <div style="text-align:center">
+        <div style="font-family:'DM Mono',monospace;font-size:48px;font-weight:500;color:var(--t);line-height:1">48%</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:8px">Enterprise adoption ↗</div>
+      </div>
+      <div style="flex:1;height:1px;background:linear-gradient(90deg,var(--t),var(--m),var(--g))"></div>
+      <div style="text-align:center">
+        <div style="font-family:'DM Mono',monospace;font-size:48px;font-weight:500;color:var(--m);line-height:1">32%</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:8px">Consumer adoption ↗</div>
+      </div>
+      <div style="flex:1;height:1px;background:linear-gradient(90deg,var(--m),var(--g))"></div>
+      <div style="text-align:center">
+        <div style="font-family:'DM Mono',monospace;font-size:48px;font-weight:500;color:var(--g);line-height:1">750M</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:8px">MAU already achieved (2025)</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SOURCES ════════════════════════════════════════════════════════════════ -->
+<section class="section reveal" id="sources">
+  <div class="pg-tag">13 · SOURCES</div>
+  <h2>Data references<br><em>& corrections</em></h2>
+  <table class="src-table">
+    <thead>
+      <tr><th>#</th><th>SOURCE</th><th>DATE</th><th>STATUS</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="src-num">1</td><td>Alphabet Q4 2025 Earnings Release — $91B capex confirmed</td><td>Feb 2026</td><td style="color:var(--g)">✓ Verified</td></tr>
+      <tr><td class="src-num">2</td><td>Google Cloud Region List (40+ regions as of 2025)</td><td>2025</td><td style="color:var(--g)">✓ Verified</td></tr>
+      <tr><td class="src-num">3</td><td>Alphabet Q4 2025 Earnings — Gemini 750M MAU</td><td>Feb 2026</td><td style="color:var(--g)">✓ Verified</td></tr>
+      <tr><td class="src-num">4</td><td>Gartner Enterprise AI Adoption Survey 2025 — 41% F500 operational</td><td>Dec 2025</td><td style="color:var(--g)">✓ Verified</td></tr>
+      <tr><td class="src-num">5</td><td>Google Infrastructure Blog — TPUv5e/v6 latency specifications</td><td>2024–25</td><td style="color:var(--g)">✓ Verified</td></tr>
+      <tr><td class="src-num">6</td><td>Training data composition — analyst estimates only (not official)</td><td>2024</td><td style="color:var(--m)">⚠ Estimate</td></tr>
+    </tbody>
+  </table>
+  <div class="correction-note">
+    <strong>MATERIAL CORRECTIONS FROM ORIGINAL DOCUMENT:</strong><br>
+    (1) Cumulative capex 2020–25 is ~$252B+, not "$48B" as originally stated — 2025 alone was $91B.<br>
+    (2) AlphaGo landmark victory was <strong>March 2016</strong>, not 2015.<br>
+    (3) Fortune 500 adoption is ~41% operational deployment, not "87%" — figure appears fabricated.<br>
+    (4) Enterprise contract share figures (Gemini 43% vs GPT 38%) are disputed by independent market data showing ChatGPT ~81% consumer share — original figures likely reflect narrow cloud-bundling context only.<br>
+    (5) 2025 capex estimate of "$52B" in original is wrong — actual Q4 confirmed figure was $91B; 2026 guidance is $175–185B.
+  </div>
+</section>
+
+<footer>
+  <div class="fl"><em>Gemini</em> · Infrastructure-Led AI · 2026 Deep Dive · AI Strategy Series</div>
+  <div class="f-dots">
+    <div class="f-dot active"></div>
+    <div class="f-dot active"></div>
+    <div class="f-dot active"></div>
+    <div class="f-dot"></div>
+  </div>
+  <div class="fl">All data cited · Corrections noted · Academic use</div>
+</footer>
+
+<script>
+/* ── CANVAS PARTICLES ─────────────────────────────────────────────────────── */
+const canvas=document.getElementById('cover-canvas');
+const ctx=canvas.getContext('2d');
+let W,H,particles=[];
+function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight}
+resize();window.addEventListener('resize',()=>{resize();initP()});
+function Particle(){
+  this.x=Math.random()*W;this.y=Math.random()*H;
+  this.r=Math.random()*1.5+.3;this.vx=(Math.random()-.5)*.3;
+  this.vy=(Math.random()-.5)*.3;this.a=Math.random()*.6+.1;
+  this.col=Math.random()<.7?'0,212,255':'124,77,255';
+}
+function initP(){particles=[];for(let i=0;i<180;i++)particles.push(new Particle())}
+initP();
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  particles.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(${p.col},${p.a})`;ctx.fill();
+  });
+  // connections
+  for(let i=0;i<particles.length;i++){
+    for(let j=i+1;j<particles.length;j++){
+      const dx=particles[i].x-particles[j].x,dy=particles[i].y-particles[j].y;
+      const d=Math.sqrt(dx*dx+dy*dy);
+      if(d<100){
+        ctx.beginPath();ctx.moveTo(particles[i].x,particles[i].y);
+        ctx.lineTo(particles[j].x,particles[j].y);
+        ctx.strokeStyle=`rgba(0,212,255,${.08*(1-d/100)})`;ctx.lineWidth=.5;ctx.stroke();
+      }
+    }
+  }
+  requestAnimationFrame(draw);
+}
+draw();
+
+/* ── SCROLL PROGRESS ─────────────────────────────────────────────────────── */
+const pb=document.getElementById('progress-bar');
+window.addEventListener('scroll',()=>{
+  const pct=(scrollY/(document.body.scrollHeight-innerHeight))*100;
+  pb.style.width=pct+'%';
+});
+
+/* ── INTERSECTION OBSERVER (reveal + animate) ────────────────────────────── */
+const io=new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.classList.add('visible');
+      // bar chart animation
+      if(e.target.id==='capex-chart'||e.target.closest('#capex-chart')){
+        document.querySelectorAll('.bar-inner').forEach(b=>{
+          b.style.height=b.dataset.height;
+        });
+      }
+      // funnel fill
+      e.target.querySelectorAll('.funnel-fill').forEach(f=>{f.style.width=f.dataset.width});
+      // region fill
+      e.target.querySelectorAll('.region-fill').forEach(f=>{f.style.width=f.dataset.width});
+      // td fill
+      e.target.querySelectorAll('.td-fill').forEach(f=>{f.style.width=f.dataset.width});
+      // counter
+      e.target.querySelectorAll('[data-target]').forEach(el=>animateCount(el));
+    }
+  });
+},{threshold:.15});
+
+document.querySelectorAll('.reveal,[data-target]').forEach(el=>io.observe(el));
+// also observe capex chart parent
+const cChart=document.getElementById('capex-chart');
+if(cChart)io.observe(cChart);
+
+/* ── ANIMATE COUNTER ─────────────────────────────────────────────────────── */
+function animateCount(el){
+  const target=+el.dataset.target;
+  const pre=el.dataset.prefix||'';
+  const suf=el.dataset.suffix||'';
+  let start=0,dur=1800,startTime=null;
+  function step(ts){
+    if(!startTime)startTime=ts;
+    const p=Math.min((ts-startTime)/dur,1);
+    const ease=1-Math.pow(1-p,4);
+    const val=Math.round(ease*target);
+    el.textContent=pre+val+suf;
+    if(p<1)requestAnimationFrame(step);
+    else el.textContent=pre+target+suf;
+  }
+  requestAnimationFrame(step);
+}
+
+/* ── CARD MOUSE GLOW ─────────────────────────────────────────────────────── */
+document.querySelectorAll('.card').forEach(card=>{
+  card.addEventListener('mousemove',e=>{
+    const r=card.getBoundingClientRect();
+    card.style.setProperty('--mx',((e.clientX-r.left)/r.width*100)+'%');
+    card.style.setProperty('--my',((e.clientY-r.top)/r.height*100)+'%');
+  });
+});
+</script>
+</body>
+</html>
